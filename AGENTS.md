@@ -5,7 +5,7 @@ un ecosistema de **3 agentes financieros** que se pasan el trabajo en cadena y s
 
 ```
 Telegram /analiza AAPL ─► Batuta · Orquestador (mesa/pipeline.py)
-   ├─ Iris  · Recolectora  (Agente 1: Claude + MCP de Alpha Vantage) ─► ficha JSON
+   ├─ Iris  · Recolectora  (Agente 1: Yahoo Finance vía yfinance) ─► ficha JSON
    ├─ Euler · Analista     (Agente 2: Python calcula, Claude interpreta) ─► análisis JSON
    └─ Vera  · Comunicadora (Agente 3: Claude redacta) ─► nota final en Telegram
 ```
@@ -20,7 +20,7 @@ Usa siempre estos nombres (Batuta, Iris, Euler, Vera) al explicar el sistema: co
 ## Reglas de seguridad (obligatorias)
 1. **Nunca** imprimas, copies ni subas el valor de una llave. Para revisar llaves usa `python verificar_configuracion.py`, que solo dice si existen.
 2. **Nunca** agregues `.env` a git ni escribas llaves dentro del código.
-3. El modo real gasta cuota (Alpha Vantage gratuito: 25 consultas al día) y saldo de la API de Claude.
+3. El modo real gasta saldo de la API de Claude; Yahoo Finance no necesita llave pero puede limitar consultas muy seguidas.
    **Pregunta antes** de ejecutar sin `--simulacion` más de una vez.
 4. No cambies la regla de oro: los cálculos se hacen en Python (`calcular_indicadores`), no en el prompt.
 5. Toda nota final debe terminar con: "Nota educativa, no es recomendación de inversión."
@@ -31,21 +31,21 @@ Usa siempre estos nombres (Batuta, Iris, Euler, Vera) al explicar el sistema: co
 | Instalar | `pip install -r requirements.txt pytest` |
 | Pruebas (sin llaves) | `pytest -q` → debe decir `20 passed` o más |
 | Cadena en simulación | `python analizar.py AAPL --simulacion` |
-| Revisar configuración | `python verificar_configuracion.py` (`--mcp` gasta 1 consulta) |
+| Revisar configuración | `python verificar_configuracion.py` (`--datos` prueba Yahoo Finance) |
 | Cadena real | `python analizar.py AAPL` |
 | Cadena real + Telegram | `python analizar.py AAPL --telegram` |
 | Saber el chat_id | `python obtener_chat_id.py` (antes escribe "hola" al bot) |
 | Bot en vivo | `python bot_continuo.py` (Ctrl + C para detener) |
 
 Las llaves se leen de variables de entorno o del archivo `.env` (plantilla: `.env.example`).
-Si faltan `ANTHROPIC_API_KEY` o `ALPHAVANTAGE_API_KEY`, el sistema entra solo en **modo simulación**.
+Si falta `ANTHROPIC_API_KEY`, el sistema entra solo en **modo simulación**.
 
 ## Rutina "ejecuta la actividad"
 Cuando te pidan ejecutar o probar la actividad, sigue este orden y reporta cada resultado:
 1. Instala dependencias y corre `pytest -q`.
 2. Corre `python analizar.py AAPL --simulacion` y muestra las entregas 1→2 y 2→3.
 3. Corre `python verificar_configuracion.py`. Si hay llaves, pregunta si desea el modo real.
-4. En modo real, corre `python analizar.py <TICKER>` y confirma que la fuente diga "Alpha Vantage vía MCP".
+4. En modo real, corre `python analizar.py <TICKER>` y confirma que la fuente diga "Yahoo Finance (yfinance)".
 5. Indica dónde quedó la evidencia (`salidas/*.json`) y qué capturas tomar para la rúbrica.
 
 ## Estructura
