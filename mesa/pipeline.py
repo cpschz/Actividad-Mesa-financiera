@@ -34,7 +34,7 @@ def pipeline(ticker, avisar=print, guardar=True):
     ficha, herramientas = agente_recolector(ticker)
     if config.MODO_CLASE:
         avisar("📦 Entrega 1→2 · Iris → Euler (ficha):\n" + json.dumps(ficha, ensure_ascii=False, indent=1)[:1500]
-               + f"\n🔧 Herramientas MCP usadas: {', '.join(herramientas) or 'ninguna'}")
+               + f"\n🔧 Fuente de datos: {ficha.get('fuente')} ({', '.join(herramientas) or 'sin consultas'})")
 
     avisar("🧮 Euler · Analista calculando e interpretando…")
     analisis = agente_analista(ficha)
@@ -50,20 +50,37 @@ def pipeline(ticker, avisar=print, guardar=True):
         "modo": modo,
         "fecha_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "entrega_1_ficha": ficha,
-        "herramientas_mcp": herramientas,
+        "herramientas_datos": herramientas,
         "entrega_2_analisis": analisis,
         "entrega_3_nota": nota,
     }
     if guardar:
-        resultado["archivo"] = guardar_evidencia(resultado)
+        base = _ruta_base(resultado)
+        resultado["pdf"] = generar_informe(resultado, base + ".pdf", avisar)
+        resultado["archivo"] = guardar_evidencia(resultado, base + ".json")
     return resultado
 
 
-def guardar_evidencia(resultado):
-    """Guarda la corrida completa en salidas/TICKER_fecha.json (evidencia para la rúbrica)."""
+def _ruta_base(resultado):
+    """salidas/TICKER_fecha (sin extensión): comparten nombre el JSON y el PDF de una misma corrida."""
     os.makedirs(config.CARPETA_SALIDAS, exist_ok=True)
     sello = resultado["fecha_utc"].replace(":", "").replace("-", "")[:15]
-    ruta = os.path.join(config.CARPETA_SALIDAS, f"{resultado['ticker']}_{sello}.json")
+    return os.path.join(config.CARPETA_SALIDAS, f"{resultado['ticker']}_{sello}")
+
+
+def generar_informe(resultado, ruta, avisar=print):
+    """Crea el informe PDF (paleta fría). Si falla, la cadena sigue y devuelve None."""
+    try:
+        from .informe import generar_pdf
+        return generar_pdf(resultado, ruta)
+    except Exception as error:
+        avisar(f"⚠️ No pude generar el PDF ({type(error).__name__}: {error}). La nota de texto sigue vigente.")
+        return None
+
+
+def guardar_evidencia(resultado, ruta=None):
+    """Guarda la corrida completa en salidas/TICKER_fecha.json (evidencia para la rúbrica)."""
+    ruta = ruta or _ruta_base(resultado) + ".json"
     with open(ruta, "w", encoding="utf-8") as archivo:
         json.dump(resultado, archivo, ensure_ascii=False, indent=2)
     return ruta
