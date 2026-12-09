@@ -4,9 +4,10 @@
 #    Actions → mesa-financiera → Run workflow → escribe el ticker.
 name: mesa-financiera
 
+
 on:
   schedule:
-    - cron: "*/10 * * * *"          # hora UTC; GitHub puede retrasar unos minutos las ejecuciones
+    - cron: "*/10 * * * *"→ Runs every 10 minutes          # hora UTC; GitHub puede retrasar unos minutos las ejecuciones
   workflow_dispatch:
     inputs:
       ticker:
@@ -18,12 +19,15 @@ on:
         type: boolean
         default: false
 
+
 concurrency:                        # evita dos ejecuciones al mismo tiempo
   group: mesa-financiera
   cancel-in-progress: false
 
+
 permissions:
   contents: read
+
 
 jobs:
   mesa:
@@ -33,7 +37,6 @@ jobs:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
       MODO_SIMULACION: ${{ inputs.simulacion && '1' || '0' }}
       TICKER: ${{ inputs.ticker }}  # se pasa como variable, nunca se pega dentro del comando
     steps:
@@ -45,12 +48,15 @@ jobs:
       - name: Instalar dependencias
         run: pip install -r requirements.txt
 
+
       - name: Analizar el ticker indicado a mano
         if: github.event_name == 'workflow_dispatch' && env.TICKER != ''
         run: python analizar.py "$TICKER" --telegram
 
+
       - name: Revisar mensajes pendientes en Telegram
         run: python revisar_telegram.py
+
 
       - name: Guardar evidencias
         if: always()
@@ -60,3 +66,4 @@ jobs:
           path: salidas/
           if-no-files-found: ignore
           retention-days: 14
+
