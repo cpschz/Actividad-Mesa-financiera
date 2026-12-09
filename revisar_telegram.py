@@ -6,7 +6,7 @@ corre la cadena de agentes para cada uno, responde y termina.
 import sys
 
 from mesa import config
-from mesa.comandos import atender
+from mesa.comandos import atender_actualizacion
 from mesa.telegram_io import confirmar_leidos, obtener_mensajes, preparar_polling, verificar_bot
 
 
@@ -30,12 +30,10 @@ def main():
     lote = pendientes[:config.MAX_ANALISIS_POR_RUN]          # el resto queda para la siguiente revisión
     print(f"📬 {len(pendientes)} mensaje(s) pendiente(s); se atenderán {len(lote)} en esta revisión.")
     for actualizacion in lote:
-        mensaje = actualizacion.get("message")
         try:
-            if mensaje:
-                resultado = atender(mensaje)
-                if resultado:
-                    print(f"✅ {resultado['ticker']} atendido · evidencia: {resultado['archivo']}")
+            resultado = atender_actualizacion(actualizacion)
+            if resultado:
+                print(f"✅ {resultado['ticker']} atendido · evidencia: {resultado['archivo']}")
         except Exception as error:                           # un error no detiene a los demás
             print(f"⚠️ Error con el mensaje {actualizacion['update_id']}: {type(error).__name__}: {error}")
         finally:
