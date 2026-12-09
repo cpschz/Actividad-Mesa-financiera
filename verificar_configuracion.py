@@ -1,7 +1,7 @@
 """Revisa que todo esté listo, sin mostrar el valor de ninguna llave.
 
   python verificar_configuracion.py           → revisa llaves y el token de Telegram
-  python verificar_configuracion.py --mcp     → además prueba el MCP de Alpha Vantage (gasta 1 consulta)
+  python verificar_configuracion.py --datos   → además prueba la consulta a Yahoo Finance (sin llave)
 """
 import sys
 
@@ -22,17 +22,14 @@ def main():
             errores += 1
             print(f"  Telegram                ❌ {error}")
 
-    if "--mcp" in sys.argv:
-        if config.MODO_SIMULACION:
-            print("  MCP Alpha Vantage       ⬜ omitido: faltan ANTHROPIC_API_KEY o ALPHAVANTAGE_API_KEY")
-        else:
-            from mesa.agentes import agente_recolector
-            ficha, herramientas = agente_recolector("IBM")
-            if ficha["fuente"].startswith("Alpha Vantage"):
-                print(f"  MCP Alpha Vantage       ✅ respondió (herramientas: {', '.join(herramientas) or 'n/d'})")
-            else:
-                errores += 1
-                print(f"  MCP Alpha Vantage       ❌ {ficha['fuente']}")
+    if "--datos" in sys.argv or "--mcp" in sys.argv:
+        from mesa.agentes import consultar_yahoo
+        try:
+            ficha, fuentes = consultar_yahoo("IBM")
+            print(f"  Yahoo Finance           ✅ respondió (IBM {ficha['precio']} USD; {', '.join(fuentes)})")
+        except Exception as error:
+            errores += 1
+            print(f"  Yahoo Finance           ❌ {type(error).__name__}: {error}")
 
     if config.MODO_SIMULACION:
         print("\nℹ️  Estás en MODO SIMULACIÓN: todo funciona, pero con datos ficticios.")
